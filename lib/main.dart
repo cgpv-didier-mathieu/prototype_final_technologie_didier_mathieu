@@ -1,5 +1,10 @@
+// Certaines parties du code sont inspirées par ChatGPT et modifiées par moi.
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+import 'models/joueur.dart';
+import 'database/database_helper.dart';
+import 'pages/page_ajouter_joueur.dart';
 
 void main() {
   runApp(const HockeyManagerApp());
@@ -202,7 +207,7 @@ class _DialogueParametresState extends State<DialogueParametres> {
 }
 
 // Page d'accueil
-class PageAccueil extends StatelessWidget {
+class PageAccueil extends StatefulWidget {
   final String nom;
   final String equipe;
   final Future<void> Function(String nom, String equipe) onProfilModifie;
@@ -214,16 +219,37 @@ class PageAccueil extends StatelessWidget {
     required this.onProfilModifie,
   });
 
-  Future<void> _ouvrirParametres(BuildContext context) async {
+  @override
+  State<PageAccueil> createState() => _PageAccueilState();
+}
+
+class _PageAccueilState extends State<PageAccueil> {
+  late Future<List<Joueur>> joueursFuture;
+
+  @override
+  void initState() {
+    super.initState();
+    joueursFuture = DatabaseHelper.instance.obtenirJoueurs();
+  }
+
+  void _rafraichirJoueurs() {
+    setState(() {
+      joueursFuture = DatabaseHelper.instance.obtenirJoueurs();
+    });
+  }
+
+  Future<void> _ouvrirParametres() async {
     final resultat = await showDialog<({String nom, String equipe})>(
       context: context,
-      builder: (context) =>
-          DialogueParametres(nomActuel: nom, equipeActuelle: equipe),
+      builder: (context) => DialogueParametres(
+        nomActuel: widget.nom,
+        equipeActuelle: widget.equipe,
+      ),
     );
 
     if (resultat != null &&
-        (resultat.nom != nom || resultat.equipe != equipe)) {
-      await onProfilModifie(resultat.nom, resultat.equipe);
+        (resultat.nom != widget.nom || resultat.equipe != widget.equipe)) {
+      await widget.onProfilModifie(resultat.nom, resultat.equipe);
     }
   }
 
@@ -231,12 +257,12 @@ class PageAccueil extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: Text('Gestion de $equipe'),
+        title: Text('Gestion de ${widget.equipe}'),
         actions: [
           IconButton(
             icon: const Icon(Icons.settings),
             tooltip: 'Paramètres',
-            onPressed: () => _ouvrirParametres(context),
+            onPressed: _ouvrirParametres,
           ),
         ],
       ),
@@ -245,16 +271,59 @@ class PageAccueil extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            Text('Bonjour ${widget.nom} !'),
             const Text(
               'Liste des joueurs',
               style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
             ),
-
             const SizedBox(height: 24),
+            Expanded(
+              child: FutureBuilder<List<Joueur>>(
+                future: joueursFuture,
+                builder: (context, snapshot) {
+                  if (snapshot.connectionState == ConnectionState.waiting) {
+                    return const Center(child: CircularProgressIndicator());
+                  }
 
-            Expanded(child: Center(child: Text('Bienvenue $nom !'))),
+                  final joueurs = snapshot.data ?? [];
+
+                  if (joueurs.isEmpty) {
+                    return const Center(
+                      child: Text('Aucun joueur pour le moment.'),
+                    );
+                  }
+
+                  return ListView.builder(
+                    itemCount: joueurs.length,
+                    itemBuilder: (context, index) {
+                      final joueur = joueurs[index];
+
+                      return ListTile(
+                        leading: CircleAvatar(child: Text('${joueur.numero}')),
+                        title: Text('${joueur.prenom} ${joueur.nom}'),
+                        subtitle: Text(
+                          '${joueur.position} • ${joueur.age} ans',
+                        ),
+                      );
+                    },
+                  );
+                },
+              ),
+            ),
           ],
         ),
+      ),
+      floatingActionButton: FloatingActionButton(
+        onPressed: () async {
+          await Navigator.push(
+            context,
+            MaterialPageRoute(builder: (context) => const PageAjouterJoueur()),
+          );
+
+          if (!mounted) return;
+          _rafraichirJoueurs();
+        },
+        child: const Icon(Icons.add),
       ),
     );
   }
