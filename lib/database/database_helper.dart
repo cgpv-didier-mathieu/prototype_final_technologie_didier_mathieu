@@ -24,7 +24,12 @@ class DatabaseHelper {
   Future<Database> _initDB(String fileName) async {
     final chemin = join(await getDatabasesPath(), fileName);
 
-    return await openDatabase(chemin, version: 1, onCreate: _creerTables);
+    return await openDatabase(
+      chemin,
+      version: 2,
+      onCreate: _creerTables,
+      onUpgrade: _mettreAJourBase,
+    );
   }
 
   // Créer la table des joueurs
@@ -36,9 +41,33 @@ class DatabaseHelper {
         prenom TEXT NOT NULL,
         numero INTEGER NOT NULL,
         age INTEGER NOT NULL,
-        position TEXT NOT NULL
+        position TEXT NOT NULL,
+        matchsJoues INTEGER NOT NULL DEFAULT 0,
+        buts INTEGER NOT NULL DEFAULT 0,
+        passes INTEGER NOT NULL DEFAULT 0
       )
     ''');
+  }
+
+  // Ajouter les nouvelles colonnes aux bases existantes
+  Future<void> _mettreAJourBase(
+    Database db,
+    int ancienneVersion,
+    int nouvelleVersion,
+  ) async {
+    if (ancienneVersion < 2) {
+      await db.execute(
+        'ALTER TABLE joueurs ADD COLUMN matchsJoues INTEGER NOT NULL DEFAULT 0',
+      );
+
+      await db.execute(
+        'ALTER TABLE joueurs ADD COLUMN buts INTEGER NOT NULL DEFAULT 0',
+      );
+
+      await db.execute(
+        'ALTER TABLE joueurs ADD COLUMN passes INTEGER NOT NULL DEFAULT 0',
+      );
+    }
   }
 
   // Ajouter un joueur
@@ -55,5 +84,24 @@ class DatabaseHelper {
     final resultats = await db.query('joueurs');
 
     return resultats.map((map) => Joueur.fromMap(map)).toList();
+  }
+
+  // Modifier un joueur
+  Future<int> modifierJoueur(Joueur joueur) async {
+    final db = await instance.database;
+
+    return await db.update(
+      'joueurs',
+      joueur.toMap(),
+      where: 'id = ?',
+      whereArgs: [joueur.id],
+    );
+  }
+
+  // Supprimer un joueur
+  Future<int> supprimerJoueur(int id) async {
+    final db = await instance.database;
+
+    return await db.delete('joueurs', where: 'id = ?', whereArgs: [id]);
   }
 }

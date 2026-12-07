@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'models/joueur.dart';
 import 'database/database_helper.dart';
 import 'pages/page_ajouter_joueur.dart';
+import 'pages/page_details_joueur.dart';
 
 void main() {
   runApp(const HockeyManagerApp());
@@ -304,6 +305,23 @@ class _PageAccueilState extends State<PageAccueil> {
                         subtitle: Text(
                           '${joueur.position} • ${joueur.age} ans',
                         ),
+                        onTap: () async {
+                          final resultat = await Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (context) =>
+                                  PageDetailsJoueur(joueur: joueur),
+                            ),
+                          );
+
+                          // Actualiser la liste si un joueur a été supprimé
+                          if (resultat == true) {
+                            setState(() {
+                              joueursFuture = DatabaseHelper.instance
+                                  .obtenirJoueurs();
+                            });
+                          }
+                        },
                       );
                     },
                   );
