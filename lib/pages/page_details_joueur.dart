@@ -22,7 +22,6 @@ class _PageDetailsJoueurState extends State<PageDetailsJoueur> {
     joueurActuel = widget.joueur;
   }
 
-  // Ouvrir la page de modification
   Future<void> modifierJoueur() async {
     final resultat = await Navigator.push<Joueur>(
       context,
@@ -38,7 +37,6 @@ class _PageDetailsJoueurState extends State<PageDetailsJoueur> {
     }
   }
 
-  // Supprimer le joueur
   Future<void> supprimerJoueur() async {
     final confirmation = await showDialog<bool>(
       context: context,
@@ -71,11 +69,11 @@ class _PageDetailsJoueurState extends State<PageDetailsJoueur> {
 
   @override
   Widget build(BuildContext context) {
-    final points = joueurActuel.buts + joueurActuel.passes;
+    final estGardien = joueurActuel.position == 'Gardien';
 
     return Scaffold(
       appBar: AppBar(title: const Text('Fiche du joueur')),
-      body: Padding(
+      body: SingleChildScrollView(
         padding: const EdgeInsets.all(20),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -127,7 +125,12 @@ class _PageDetailsJoueurState extends State<PageDetailsJoueur> {
                 ),
                 const SizedBox(width: 10),
                 Expanded(
-                  child: carteStatistique('Buts', '${joueurActuel.buts}'),
+                  child: estGardien
+                      ? carteStatistique(
+                          'Victoires',
+                          '${joueurActuel.victoires}',
+                        )
+                      : carteStatistique('Buts', '${joueurActuel.buts}'),
                 ),
               ],
             ),
@@ -137,14 +140,49 @@ class _PageDetailsJoueurState extends State<PageDetailsJoueur> {
             Row(
               children: [
                 Expanded(
-                  child: carteStatistique('Passes', '${joueurActuel.passes}'),
+                  child: estGardien
+                      ? carteStatistique('Défaites', '${joueurActuel.defaites}')
+                      : carteStatistique('Passes', '${joueurActuel.passes}'),
                 ),
                 const SizedBox(width: 10),
-                Expanded(child: carteStatistique('Points', '$points')),
+                Expanded(
+                  child: estGardien
+                      ? carteStatistique(
+                          'Buts accordés',
+                          '${joueurActuel.butsAccordes}',
+                        )
+                      : carteStatistique('Points', '${joueurActuel.points}'),
+                ),
               ],
             ),
 
-            const Spacer(),
+            if (estGardien) ...[
+              const SizedBox(height: 10),
+
+              Row(
+                children: [
+                  Expanded(
+                    child: carteStatistique('Arrêts', '${joueurActuel.arrets}'),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: carteStatistique(
+                      'Tirs reçus',
+                      '${joueurActuel.tirsRecus}',
+                    ),
+                  ),
+                ],
+              ),
+
+              const SizedBox(height: 10),
+
+              carteStatistique(
+                'Pourcentage d’arrêts',
+                '${joueurActuel.pourcentageArrets.toStringAsFixed(1)} %',
+              ),
+            ],
+
+            const SizedBox(height: 30),
 
             ElevatedButton.icon(
               onPressed: modifierJoueur,

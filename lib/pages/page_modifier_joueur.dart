@@ -18,24 +18,48 @@ class _PageModifierJoueurState extends State<PageModifierJoueur> {
   late final TextEditingController controleurNumero;
   late final TextEditingController controleurAge;
 
+  late final TextEditingController controleurMatchs;
+
+  late final TextEditingController controleurButs;
+  late final TextEditingController controleurPasses;
+
+  late final TextEditingController controleurVictoires;
+  late final TextEditingController controleurDefaites;
+  late final TextEditingController controleurButsAccordes;
+  late final TextEditingController controleurArrets;
+
   late String position;
 
   @override
   void initState() {
     super.initState();
 
-    // Remplir les champs avec les informations actuelles
-    controleurNom = TextEditingController(text: widget.joueur.nom);
+    final joueur = widget.joueur;
 
-    controleurPrenom = TextEditingController(text: widget.joueur.prenom);
+    controleurNom = TextEditingController(text: joueur.nom);
+    controleurPrenom = TextEditingController(text: joueur.prenom);
+    controleurNumero = TextEditingController(text: joueur.numero.toString());
+    controleurAge = TextEditingController(text: joueur.age.toString());
 
-    controleurNumero = TextEditingController(
-      text: widget.joueur.numero.toString(),
+    controleurMatchs = TextEditingController(
+      text: joueur.matchsJoues.toString(),
     );
 
-    controleurAge = TextEditingController(text: widget.joueur.age.toString());
+    controleurButs = TextEditingController(text: joueur.buts.toString());
+    controleurPasses = TextEditingController(text: joueur.passes.toString());
 
-    position = widget.joueur.position;
+    controleurVictoires = TextEditingController(
+      text: joueur.victoires.toString(),
+    );
+    controleurDefaites = TextEditingController(
+      text: joueur.defaites.toString(),
+    );
+    controleurButsAccordes = TextEditingController(
+      text: joueur.butsAccordes.toString(),
+    );
+    controleurArrets = TextEditingController(text: joueur.arrets.toString());
+
+    position = joueur.position;
   }
 
   @override
@@ -44,6 +68,16 @@ class _PageModifierJoueurState extends State<PageModifierJoueur> {
     controleurPrenom.dispose();
     controleurNumero.dispose();
     controleurAge.dispose();
+
+    controleurMatchs.dispose();
+    controleurButs.dispose();
+    controleurPasses.dispose();
+
+    controleurVictoires.dispose();
+    controleurDefaites.dispose();
+    controleurButsAccordes.dispose();
+    controleurArrets.dispose();
+
     super.dispose();
   }
 
@@ -52,12 +86,44 @@ class _PageModifierJoueurState extends State<PageModifierJoueur> {
     final prenom = controleurPrenom.text.trim();
     final numero = int.tryParse(controleurNumero.text);
     final age = int.tryParse(controleurAge.text);
+    final matchs = int.tryParse(controleurMatchs.text);
 
-    if (nom.isEmpty || prenom.isEmpty || numero == null || age == null) {
+    final buts = int.tryParse(controleurButs.text);
+    final passes = int.tryParse(controleurPasses.text);
+
+    final victoires = int.tryParse(controleurVictoires.text);
+    final defaites = int.tryParse(controleurDefaites.text);
+    final butsAccordes = int.tryParse(controleurButsAccordes.text);
+    final arrets = int.tryParse(controleurArrets.text);
+
+    if (nom.isEmpty ||
+        prenom.isEmpty ||
+        numero == null ||
+        age == null ||
+        matchs == null ||
+        numero < 0 ||
+        age < 0 ||
+        matchs < 0) {
       return;
     }
 
-    // Conserver les statistiques existantes
+    if (position == 'Gardien') {
+      if (victoires == null ||
+          defaites == null ||
+          butsAccordes == null ||
+          arrets == null ||
+          victoires < 0 ||
+          defaites < 0 ||
+          butsAccordes < 0 ||
+          arrets < 0) {
+        return;
+      }
+    } else {
+      if (buts == null || passes == null || buts < 0 || passes < 0) {
+        return;
+      }
+    }
+
     final joueurModifie = Joueur(
       id: widget.joueur.id,
       nom: nom,
@@ -65,9 +131,15 @@ class _PageModifierJoueurState extends State<PageModifierJoueur> {
       numero: numero,
       position: position,
       age: age,
-      matchsJoues: widget.joueur.matchsJoues,
-      buts: widget.joueur.buts,
-      passes: widget.joueur.passes,
+      matchsJoues: matchs,
+
+      // Conserver les statistiques des deux types de joueurs.
+      buts: buts ?? widget.joueur.buts,
+      passes: passes ?? widget.joueur.passes,
+      victoires: victoires ?? widget.joueur.victoires,
+      defaites: defaites ?? widget.joueur.defaites,
+      butsAccordes: butsAccordes ?? widget.joueur.butsAccordes,
+      arrets: arrets ?? widget.joueur.arrets,
     );
 
     await DatabaseHelper.instance.modifierJoueur(joueurModifie);
@@ -77,11 +149,19 @@ class _PageModifierJoueurState extends State<PageModifierJoueur> {
     Navigator.pop(context, joueurModifie);
   }
 
+  Widget champStatistique(String titre, TextEditingController controleur) {
+    return TextField(
+      controller: controleur,
+      keyboardType: TextInputType.number,
+      decoration: InputDecoration(labelText: titre),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text('Modifier un joueur')),
-      body: Padding(
+      body: SingleChildScrollView(
         padding: const EdgeInsets.all(16),
         child: Column(
           children: [
@@ -103,6 +183,9 @@ class _PageModifierJoueurState extends State<PageModifierJoueur> {
               keyboardType: TextInputType.number,
               decoration: const InputDecoration(labelText: 'Âge'),
             ),
+
+            const SizedBox(height: 20),
+
             DropdownButtonFormField<String>(
               initialValue: position,
               decoration: const InputDecoration(labelText: 'Position'),
@@ -117,7 +200,28 @@ class _PageModifierJoueurState extends State<PageModifierJoueur> {
                 }
               },
             ),
+
             const SizedBox(height: 24),
+
+            const Text(
+              'Statistiques individuelles',
+              style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+            ),
+
+            champStatistique('Matchs joués', controleurMatchs),
+
+            if (position == 'Gardien') ...[
+              champStatistique('Victoires', controleurVictoires),
+              champStatistique('Défaites', controleurDefaites),
+              champStatistique('Buts accordés', controleurButsAccordes),
+              champStatistique('Arrêts', controleurArrets),
+            ] else ...[
+              champStatistique('Buts', controleurButs),
+              champStatistique('Passes', controleurPasses),
+            ],
+
+            const SizedBox(height: 24),
+
             ElevatedButton(
               onPressed: modifierJoueur,
               child: const Text('Enregistrer les modifications'),

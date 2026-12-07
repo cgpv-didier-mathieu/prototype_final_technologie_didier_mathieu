@@ -26,7 +26,7 @@ class DatabaseHelper {
 
     return await openDatabase(
       chemin,
-      version: 2,
+      version: 3,
       onCreate: _creerTables,
       onUpgrade: _mettreAJourBase,
     );
@@ -44,7 +44,12 @@ class DatabaseHelper {
         position TEXT NOT NULL,
         matchsJoues INTEGER NOT NULL DEFAULT 0,
         buts INTEGER NOT NULL DEFAULT 0,
-        passes INTEGER NOT NULL DEFAULT 0
+        passes INTEGER NOT NULL DEFAULT 0,
+        victoires INTEGER NOT NULL DEFAULT 0,
+        defaites INTEGER NOT NULL DEFAULT 0,
+        butsAccordes INTEGER NOT NULL DEFAULT 0,
+        arrets INTEGER NOT NULL DEFAULT 0,
+        tirsRecus INTEGER NOT NULL DEFAULT 0
       )
     ''');
   }
@@ -66,6 +71,23 @@ class DatabaseHelper {
 
       await db.execute(
         'ALTER TABLE joueurs ADD COLUMN passes INTEGER NOT NULL DEFAULT 0',
+      );
+    }
+    if (ancienneVersion < 3) {
+      await db.execute(
+        'ALTER TABLE joueurs ADD COLUMN victoires INTEGER NOT NULL DEFAULT 0',
+      );
+      await db.execute(
+        'ALTER TABLE joueurs ADD COLUMN defaites INTEGER NOT NULL DEFAULT 0',
+      );
+      await db.execute(
+        'ALTER TABLE joueurs ADD COLUMN butsAccordes INTEGER NOT NULL DEFAULT 0',
+      );
+      await db.execute(
+        'ALTER TABLE joueurs ADD COLUMN arrets INTEGER NOT NULL DEFAULT 0',
+      );
+      await db.execute(
+        'ALTER TABLE joueurs ADD COLUMN tirsRecus INTEGER NOT NULL DEFAULT 0',
       );
     }
   }

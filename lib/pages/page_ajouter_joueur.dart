@@ -16,6 +16,19 @@ class _PageAjouterJoueurState extends State<PageAjouterJoueur> {
   final controleurNumero = TextEditingController();
   final controleurAge = TextEditingController();
 
+  // Statistiques communes
+  final controleurMatchs = TextEditingController(text: '0');
+
+  // Statistiques des joueurs
+  final controleurButs = TextEditingController(text: '0');
+  final controleurPasses = TextEditingController(text: '0');
+
+  // Statistiques des gardiens
+  final controleurVictoires = TextEditingController(text: '0');
+  final controleurDefaites = TextEditingController(text: '0');
+  final controleurButsAccordes = TextEditingController(text: '0');
+  final controleurArrets = TextEditingController(text: '0');
+
   String position = 'Attaquant';
 
   @override
@@ -24,6 +37,16 @@ class _PageAjouterJoueurState extends State<PageAjouterJoueur> {
     controleurPrenom.dispose();
     controleurNumero.dispose();
     controleurAge.dispose();
+
+    controleurMatchs.dispose();
+    controleurButs.dispose();
+    controleurPasses.dispose();
+
+    controleurVictoires.dispose();
+    controleurDefaites.dispose();
+    controleurButsAccordes.dispose();
+    controleurArrets.dispose();
+
     super.dispose();
   }
 
@@ -32,9 +55,44 @@ class _PageAjouterJoueurState extends State<PageAjouterJoueur> {
     final prenom = controleurPrenom.text.trim();
     final numero = int.tryParse(controleurNumero.text);
     final age = int.tryParse(controleurAge.text);
+    final matchs = int.tryParse(controleurMatchs.text);
 
-    if (nom.isEmpty || prenom.isEmpty || numero == null || age == null) {
+    final buts = int.tryParse(controleurButs.text);
+    final passes = int.tryParse(controleurPasses.text);
+
+    final victoires = int.tryParse(controleurVictoires.text);
+    final defaites = int.tryParse(controleurDefaites.text);
+    final butsAccordes = int.tryParse(controleurButsAccordes.text);
+    final arrets = int.tryParse(controleurArrets.text);
+
+    // Vérifier les informations communes
+    if (nom.isEmpty ||
+        prenom.isEmpty ||
+        numero == null ||
+        age == null ||
+        matchs == null ||
+        numero < 0 ||
+        age < 0 ||
+        matchs < 0) {
       return;
+    }
+
+    // Vérifier les statistiques selon la position
+    if (position == 'Gardien') {
+      if (victoires == null ||
+          defaites == null ||
+          butsAccordes == null ||
+          arrets == null ||
+          victoires < 0 ||
+          defaites < 0 ||
+          butsAccordes < 0 ||
+          arrets < 0) {
+        return;
+      }
+    } else {
+      if (buts == null || passes == null || buts < 0 || passes < 0) {
+        return;
+      }
     }
 
     final joueur = Joueur(
@@ -43,6 +101,13 @@ class _PageAjouterJoueurState extends State<PageAjouterJoueur> {
       numero: numero,
       position: position,
       age: age,
+      matchsJoues: matchs,
+      buts: position == 'Gardien' ? 0 : buts!,
+      passes: position == 'Gardien' ? 0 : passes!,
+      victoires: position == 'Gardien' ? victoires! : 0,
+      defaites: position == 'Gardien' ? defaites! : 0,
+      butsAccordes: position == 'Gardien' ? butsAccordes! : 0,
+      arrets: position == 'Gardien' ? arrets! : 0,
     );
 
     await DatabaseHelper.instance.ajouterJoueur(joueur);
@@ -52,11 +117,19 @@ class _PageAjouterJoueurState extends State<PageAjouterJoueur> {
     Navigator.pop(context, true);
   }
 
+  Widget champStatistique(String titre, TextEditingController controleur) {
+    return TextField(
+      controller: controleur,
+      keyboardType: TextInputType.number,
+      decoration: InputDecoration(labelText: titre),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text('Ajouter un joueur')),
-      body: Padding(
+      body: SingleChildScrollView(
         padding: const EdgeInsets.all(16),
         child: Column(
           children: [
@@ -76,8 +149,11 @@ class _PageAjouterJoueurState extends State<PageAjouterJoueur> {
             TextField(
               controller: controleurAge,
               keyboardType: TextInputType.number,
-              decoration: const InputDecoration(labelText: 'Age'),
+              decoration: const InputDecoration(labelText: 'Âge'),
             ),
+
+            const SizedBox(height: 20),
+
             DropdownButtonFormField<String>(
               initialValue: position,
               decoration: const InputDecoration(labelText: 'Position'),
@@ -92,7 +168,28 @@ class _PageAjouterJoueurState extends State<PageAjouterJoueur> {
                 }
               },
             ),
+
             const SizedBox(height: 24),
+
+            const Text(
+              'Statistiques individuelles',
+              style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+            ),
+
+            champStatistique('Matchs joués', controleurMatchs),
+
+            if (position == 'Gardien') ...[
+              champStatistique('Victoires', controleurVictoires),
+              champStatistique('Défaites', controleurDefaites),
+              champStatistique('Buts accordés', controleurButsAccordes),
+              champStatistique('Arrêts', controleurArrets),
+            ] else ...[
+              champStatistique('Buts', controleurButs),
+              champStatistique('Passes', controleurPasses),
+            ],
+
+            const SizedBox(height: 24),
+
             ElevatedButton(
               onPressed: ajouterJoueur,
               child: const Text('Enregistrer'),

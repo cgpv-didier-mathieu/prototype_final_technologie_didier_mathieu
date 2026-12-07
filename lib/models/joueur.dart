@@ -6,10 +6,19 @@ class Joueur {
   final String position;
   final int age;
 
-  // Statistiques individuelles
+  // Statistiques communes
   final int matchsJoues;
+
+  // Statistiques des joueurs
   final int buts;
   final int passes;
+
+  // Statistiques des gardiens
+  final int victoires;
+  final int defaites;
+  final int butsAccordes;
+  final int arrets;
+  int get tirsRecus => arrets + butsAccordes;
 
   Joueur({
     this.id,
@@ -21,12 +30,19 @@ class Joueur {
     this.matchsJoues = 0,
     this.buts = 0,
     this.passes = 0,
+    this.victoires = 0,
+    this.defaites = 0,
+    this.butsAccordes = 0,
+    this.arrets = 0,
   });
 
-  // Calculer automatiquement les points
   int get points => buts + passes;
 
-  // Transformer un joueur en Map pour SQLite
+  double get pourcentageArrets {
+    if (tirsRecus == 0) return 0;
+    return (arrets / tirsRecus) * 100;
+  }
+
   Map<String, dynamic> toMap() {
     return {
       'id': id,
@@ -38,10 +54,14 @@ class Joueur {
       'matchsJoues': matchsJoues,
       'buts': buts,
       'passes': passes,
+      'victoires': victoires,
+      'defaites': defaites,
+      'butsAccordes': butsAccordes,
+      'arrets': arrets,
+      'tirsRecus': tirsRecus,
     };
   }
 
-  // Créer un joueur à partir des données SQLite
   factory Joueur.fromMap(Map<String, dynamic> map) {
     return Joueur(
       id: map['id'],
@@ -53,6 +73,10 @@ class Joueur {
       matchsJoues: map['matchsJoues'] ?? 0,
       buts: map['buts'] ?? 0,
       passes: map['passes'] ?? 0,
+      victoires: map['victoires'] ?? 0,
+      defaites: map['defaites'] ?? 0,
+      butsAccordes: map['butsAccordes'] ?? 0,
+      arrets: map['arrets'] ?? 0,
     );
   }
 }
