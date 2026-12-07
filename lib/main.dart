@@ -235,10 +235,22 @@ class PageAccueil extends StatefulWidget {
 class _PageAccueilState extends State<PageAccueil> {
   late Future<List<Joueur>> joueursFuture;
 
+  // Contrôleur de la barre de recherche
+  final TextEditingController controleurRecherche = TextEditingController();
+
+  // Position sélectionnée dans le filtre
+  String positionSelectionnee = 'Toutes';
+
   @override
   void initState() {
     super.initState();
     joueursFuture = DatabaseHelper.instance.obtenirJoueurs();
+  }
+
+  @override
+  void dispose() {
+    controleurRecherche.dispose();
+    super.dispose();
   }
 
   // Actualiser la liste des joueurs
@@ -248,6 +260,31 @@ class _PageAccueilState extends State<PageAccueil> {
     });
   }
 
+  // Réinitialiser la recherche et le filtre
+  void _reinitialiserFiltres() {
+    setState(() {
+      controleurRecherche.clear();
+      positionSelectionnee = 'Toutes';
+    });
+  }
+
+  // Filtrer les joueurs selon le nom et la position
+  List<Joueur> filtrerJoueurs(List<Joueur> joueurs) {
+    final recherche = controleurRecherche.text.toLowerCase().trim();
+
+    return joueurs.where((joueur) {
+      final nomComplet = '${joueur.prenom} ${joueur.nom}'.toLowerCase();
+
+      final correspondRecherche = nomComplet.contains(recherche);
+
+      final correspondPosition =
+          positionSelectionnee == 'Toutes' ||
+          joueur.position == positionSelectionnee;
+
+      return correspondRecherche && correspondPosition;
+    }).toList();
+  }
+
   // Calculer les statistiques générales de l'équipe
   Map<String, int> calculerStatistiquesEquipe(List<Joueur> joueurs) {
     int totalButs = 0;
@@ -255,13 +292,11 @@ class _PageAccueilState extends State<PageAccueil> {
     int totalMatchs = 0;
 
     for (final joueur in joueurs) {
-      // Ne pas compter les statistiques offensives des gardiens
       if (joueur.position != 'Gardien') {
         totalButs += joueur.buts;
         totalPasses += joueur.passes;
       }
 
-      // Utiliser le plus grand nombre de matchs joués
       if (joueur.matchsJoues > totalMatchs) {
         totalMatchs = joueur.matchsJoues;
       }
@@ -276,7 +311,7 @@ class _PageAccueilState extends State<PageAccueil> {
     };
   }
 
-  // Afficher une statistique individuelle dans le rectangle
+  // Afficher une statistique individuelle
   Widget afficherStatistique(String titre, int valeur) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -293,7 +328,7 @@ class _PageAccueilState extends State<PageAccueil> {
     );
   }
 
-  // Rectangle des statistiques générales de l'équipe
+  // Rectangle des statistiques générales
   Widget afficherStatistiquesEquipe(List<Joueur> joueurs) {
     final statistiques = calculerStatistiquesEquipe(joueurs);
 
@@ -353,6 +388,46 @@ class _PageAccueilState extends State<PageAccueil> {
     );
   }
 
+  // Barre de recherche
+  Widget afficherBarreRecherche() {
+    return TextField(
+      controller: controleurRecherche,
+      decoration: const InputDecoration(
+        labelText: 'Rechercher un joueur',
+        hintText: 'Entrer un prénom ou un nom',
+        prefixIcon: Icon(Icons.search),
+        border: OutlineInputBorder(),
+      ),
+      onChanged: (valeur) {
+        setState(() {});
+      },
+    );
+  }
+
+  // Filtre par position
+  Widget afficherFiltrePosition() {
+    return DropdownButtonFormField<String>(
+      initialValue: positionSelectionnee,
+      decoration: const InputDecoration(
+        labelText: 'Filtrer par position',
+        border: OutlineInputBorder(),
+      ),
+      items: const [
+        DropdownMenuItem(value: 'Toutes', child: Text('Toutes les positions')),
+        DropdownMenuItem(value: 'Attaquant', child: Text('Attaquant')),
+        DropdownMenuItem(value: 'Défenseur', child: Text('Défenseur')),
+        DropdownMenuItem(value: 'Gardien', child: Text('Gardien')),
+      ],
+      onChanged: (nouvellePosition) {
+        if (nouvellePosition != null) {
+          setState(() {
+            positionSelectionnee = nouvellePosition;
+          });
+        }
+      },
+    );
+  }
+
   // Ouvrir les paramètres
   Future<void> _ouvrirParametres() async {
     final resultat = await showDialog<({String nom, String equipe})>(
@@ -390,8 +465,6 @@ class _PageAccueilState extends State<PageAccueil> {
           children: [
             Text('Bonjour ${widget.nom} !'),
 
-            const SizedBox(height: 8),
-
             const SizedBox(height: 16),
 
             Expanded(
@@ -412,9 +485,12 @@ class _PageAccueilState extends State<PageAccueil> {
 
                   final joueurs = snapshot.data ?? [];
 
+                  // Appliquer les filtres
+                  final joueursFiltres = filtrerJoueurs(joueurs);
+
                   return Column(
                     children: [
-                      // Statistiques affichées au-dessus de la liste
+                      // Statistiques de toute l'équipe
                       afficherStatistiquesEquipe(joueurs),
 
                       const SizedBox(height: 12),
@@ -429,16 +505,39 @@ class _PageAccueilState extends State<PageAccueil> {
 
                       const SizedBox(height: 12),
 
-                      // Liste des joueurs
+                      // Barre de recherche
+                      afficherBarreRecherche(),
+
+                      const SizedBox(height: 12),
+
+                      // Filtre et bouton de réinitialisation
+                      Row(
+                        children: [
+                          Expanded(child: afficherFiltrePosition()),
+
+                          const SizedBox(width: 8),
+
+                          TextButton(
+                            onPressed: _reinitialiserFiltres,
+                            child: const Text('Réinitialiser'),
+                          ),
+                        ],
+                      ),
+
+                      const SizedBox(height: 12),
+
+                      // Liste des joueurs filtrés
                       Expanded(
                         child: joueurs.isEmpty
                             ? const Center(
                                 child: Text('Aucun joueur pour le moment.'),
                               )
+                            : joueursFiltres.isEmpty
+                            ? const Center(child: Text('Aucun joueur trouvé.'))
                             : ListView.builder(
-                                itemCount: joueurs.length,
+                                itemCount: joueursFiltres.length,
                                 itemBuilder: (context, index) {
-                                  final joueur = joueurs[index];
+                                  final joueur = joueursFiltres[index];
 
                                   return ListTile(
                                     leading: CircleAvatar(
@@ -454,7 +553,7 @@ class _PageAccueilState extends State<PageAccueil> {
                                     ),
 
                                     onTap: () async {
-                                      final resultat = await Navigator.push(
+                                      await Navigator.push(
                                         context,
                                         MaterialPageRoute(
                                           builder: (context) =>
@@ -464,9 +563,7 @@ class _PageAccueilState extends State<PageAccueil> {
 
                                       if (!mounted) return;
 
-                                      if (resultat == true) {
-                                        _rafraichirJoueurs();
-                                      }
+                                      _rafraichirJoueurs();
                                     },
                                   );
                                 },
