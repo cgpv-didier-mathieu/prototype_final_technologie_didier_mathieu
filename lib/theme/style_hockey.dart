@@ -1,3 +1,4 @@
+// Style de l'application entièrement généré par ChatGPT.
 import 'package:material_ui/material_ui.dart';
 
 class StyleHockey {

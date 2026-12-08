@@ -7,6 +7,7 @@ import 'models/joueur.dart';
 import 'database/database_helper.dart';
 import 'pages/page_ajouter_joueur.dart';
 import 'pages/page_details_joueur.dart';
+import 'theme/style_hockey.dart';
 
 void main() {
   runApp(const HockeyManagerApp());
@@ -44,6 +45,8 @@ class _HockeyManagerAppState extends State<HockeyManagerApp> {
 
     // setState() indique à Flutter que les données ont changé.
     // Flutter va donc reconstruire l'interface.
+    if (!mounted) return;
+
     setState(() {
       nomUtilisateur = nom;
       nomEquipe = equipe;
@@ -59,6 +62,8 @@ class _HockeyManagerAppState extends State<HockeyManagerApp> {
     await preferences.setString('nom_equipe', equipe);
 
     // Mise à jour des variables utilisées dans l'application.
+    if (!mounted) return;
+
     setState(() {
       nomUtilisateur = nom;
       nomEquipe = equipe;
@@ -71,6 +76,8 @@ class _HockeyManagerAppState extends State<HockeyManagerApp> {
     final profilComplet = nomUtilisateur != null && nomEquipe != null;
 
     return MaterialApp(
+      debugShowCheckedModeBanner: false,
+      theme: StyleHockey.theme,
       // Affiche un écran de chargement pendant la récupération du profil.
       home: chargement
           ? const Scaffold(body: Center(child: CircularProgressIndicator()))
@@ -113,38 +120,80 @@ class _PageBienvenueState extends State<PageBienvenue> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Text('Bienvenue dans Hockey Manager !'),
+      body: Container(
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(
+            colors: [StyleHockey.bleuMarine, StyleHockey.bleu],
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+          ),
+        ),
+        child: Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(24),
+            child: Card(
+              child: Padding(
+                padding: const EdgeInsets.all(28),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const CircleAvatar(
+                      radius: 38,
+                      backgroundColor: StyleHockey.bleuClair,
+                      child: Icon(
+                        Icons.sports_hockey,
+                        size: 42,
+                        color: StyleHockey.bleuMarine,
+                      ),
+                    ),
+                    const SizedBox(height: 22),
+                    const Text(
+                      'Hockey Manager',
+                      style: TextStyle(
+                        fontSize: 27,
+                        fontWeight: FontWeight.bold,
+                        color: StyleHockey.bleuMarine,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    const Text(
+                      'Gérez votre équipe et suivez ses performances.',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(color: StyleHockey.gris),
+                    ),
+                    const SizedBox(height: 28),
+                    TextField(
+                      controller: controleurNom,
+                      decoration: const InputDecoration(
+                        labelText: 'Votre nom',
+                        prefixIcon: Icon(Icons.person_outline),
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    TextField(
+                      controller: controleurEquipe,
+                      decoration: const InputDecoration(
+                        labelText: 'Le nom de votre équipe',
+                        prefixIcon: Icon(Icons.shield_outlined),
+                      ),
+                    ),
+                    const SizedBox(height: 24),
+                    ElevatedButton.icon(
+                      onPressed: () async {
+                        final nom = controleurNom.text.trim();
+                        final equipe = controleurEquipe.text.trim();
 
-              TextField(
-                controller: controleurNom,
-                decoration: const InputDecoration(labelText: 'Votre nom'),
-              ),
-
-              TextField(
-                controller: controleurEquipe,
-                decoration: const InputDecoration(
-                  labelText: 'Le nom de votre équipe',
+                        if (nom.isNotEmpty && equipe.isNotEmpty) {
+                          await widget.onProfilEnregistre(nom, equipe);
+                        }
+                      },
+                      icon: const Icon(Icons.arrow_forward),
+                      label: const Text('Continuer'),
+                    ),
+                  ],
                 ),
               ),
-
-              ElevatedButton(
-                onPressed: () async {
-                  final nom = controleurNom.text.trim();
-                  final equipe = controleurEquipe.text.trim();
-
-                  if (nom.isNotEmpty && equipe.isNotEmpty) {
-                    await widget.onProfilEnregistre(nom, equipe);
-                  }
-                },
-                child: const Text('Continuer'),
-              ),
-            ],
+            ),
           ),
         ),
       ),
@@ -197,20 +246,23 @@ class _DialogueParametresState extends State<DialogueParametres> {
   Widget build(BuildContext context) {
     return AlertDialog(
       title: const Text('Paramètres'),
-
       content: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
           TextField(
             controller: controleurNom,
             autofocus: true,
-            decoration: const InputDecoration(labelText: 'Votre nom'),
+            decoration: const InputDecoration(
+              labelText: 'Votre nom',
+              prefixIcon: Icon(Icons.person_outline),
+            ),
           ),
-
+          const SizedBox(height: 14),
           TextField(
             controller: controleurEquipe,
             decoration: const InputDecoration(
               labelText: 'Le nom de votre équipe',
+              prefixIcon: Icon(Icons.shield_outlined),
             ),
           ),
         ],
@@ -220,7 +272,6 @@ class _DialogueParametresState extends State<DialogueParametres> {
           onPressed: () => Navigator.pop(context),
           child: const Text('Annuler'),
         ),
-
         ElevatedButton(
           onPressed: () {
             final nom = controleurNom.text.trim();
@@ -344,12 +395,17 @@ class _PageAccueilState extends State<PageAccueil> {
       children: [
         Text(
           '$valeur',
-          style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
+          style: const TextStyle(
+            fontSize: 23,
+            fontWeight: FontWeight.bold,
+            color: StyleHockey.bleuMarine,
+          ),
         ),
-
         const SizedBox(height: 4),
-
-        Text(titre, style: const TextStyle(fontSize: 12)),
+        Text(
+          titre,
+          style: const TextStyle(fontSize: 12, color: StyleHockey.gris),
+        ),
       ],
     );
   }
@@ -360,17 +416,25 @@ class _PageAccueilState extends State<PageAccueil> {
 
     return Card(
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(18),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
-              'Statistiques de l\'équipe',
-              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+            const Row(
+              children: [
+                Icon(Icons.bar_chart, color: StyleHockey.bleu),
+                SizedBox(width: 8),
+                Text(
+                  'Statistiques de l\'équipe',
+                  style: TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.bold,
+                    color: StyleHockey.bleuMarine,
+                  ),
+                ),
+              ],
             ),
-
-            const SizedBox(height: 20),
-
+            const SizedBox(height: 22),
             Row(
               children: [
                 Expanded(
@@ -379,32 +443,26 @@ class _PageAccueilState extends State<PageAccueil> {
                     statistiques['joueurs']!,
                   ),
                 ),
-
                 Expanded(
                   child: afficherStatistique(
                     'Matchs joués',
                     statistiques['matchs']!,
                   ),
                 ),
-
                 Expanded(
                   child: afficherStatistique('Buts', statistiques['buts']!),
                 ),
               ],
             ),
-
-            const SizedBox(height: 20),
-
+            const Divider(height: 28),
             Row(
               children: [
                 Expanded(
                   child: afficherStatistique('Passes', statistiques['passes']!),
                 ),
-
                 Expanded(
                   child: afficherStatistique('Points', statistiques['points']!),
                 ),
-
                 const Expanded(child: SizedBox()),
               ],
             ),
@@ -422,7 +480,6 @@ class _PageAccueilState extends State<PageAccueil> {
         labelText: 'Rechercher un joueur',
         hintText: 'Entrer un prénom ou un nom',
         prefixIcon: Icon(Icons.search),
-        border: OutlineInputBorder(),
       ),
       onChanged: (valeur) {
         // Reconstruit l'interface pour appliquer la recherche.
@@ -435,10 +492,7 @@ class _PageAccueilState extends State<PageAccueil> {
   Widget afficherFiltrePosition() {
     return DropdownButtonFormField<String>(
       initialValue: positionSelectionnee,
-      decoration: const InputDecoration(
-        labelText: 'Filtrer par position',
-        border: OutlineInputBorder(),
-      ),
+      decoration: const InputDecoration(labelText: 'Filtrer par position'),
       items: const [
         DropdownMenuItem(value: 'Toutes', child: Text('Toutes les positions')),
         DropdownMenuItem(value: 'Attaquant', child: Text('Attaquant')),
@@ -476,24 +530,67 @@ class _PageAccueilState extends State<PageAccueil> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: Text('Gestion de ${widget.equipe}'),
+        title: Text(widget.equipe),
         actions: [
           IconButton(
-            icon: const Icon(Icons.settings),
+            icon: const Icon(Icons.settings_outlined),
             tooltip: 'Paramètres',
             onPressed: _ouvrirParametres,
           ),
         ],
       ),
-
       body: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Bonjour ${widget.nom} !'),
-
-            const SizedBox(height: 16),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(20),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(18),
+                gradient: const LinearGradient(
+                  colors: [StyleHockey.bleuMarine, StyleHockey.bleu],
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                ),
+              ),
+              child: Row(
+                children: [
+                  const CircleAvatar(
+                    radius: 27,
+                    backgroundColor: Colors.white24,
+                    child: Icon(
+                      Icons.sports_hockey,
+                      color: Colors.white,
+                      size: 30,
+                    ),
+                  ),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Bonjour ${widget.nom} !',
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 20,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        const Text(
+                          'Prêt pour le prochain match ?',
+                          style: TextStyle(color: Colors.white70),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 18),
 
             // Expanded permet au contenu de prendre l'espace disponible.
             Expanded(
@@ -522,40 +619,32 @@ class _PageAccueilState extends State<PageAccueil> {
                   final joueursFiltres = filtrerJoueurs(joueurs);
 
                   return Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       afficherStatistiquesEquipe(joueurs),
-
-                      const SizedBox(height: 12),
-
+                      const SizedBox(height: 20),
                       const Text(
-                        'Liste des joueurs',
+                        'Effectif de l\'équipe',
                         style: TextStyle(
-                          fontSize: 22,
+                          fontSize: 21,
                           fontWeight: FontWeight.bold,
+                          color: StyleHockey.bleuMarine,
                         ),
                       ),
-
                       const SizedBox(height: 12),
-
                       afficherBarreRecherche(),
-
-                      const SizedBox(height: 12),
-
+                      const SizedBox(height: 10),
                       Row(
                         children: [
                           Expanded(child: afficherFiltrePosition()),
-
                           const SizedBox(width: 8),
-
                           TextButton(
                             onPressed: _reinitialiserFiltres,
                             child: const Text('Réinitialiser'),
                           ),
                         ],
                       ),
-
-                      const SizedBox(height: 12),
-
+                      const SizedBox(height: 10),
                       Expanded(
                         child: joueurs.isEmpty
                             ? const Center(
@@ -571,34 +660,56 @@ class _PageAccueilState extends State<PageAccueil> {
                                   // Récupère le joueur correspondant à l'index.
                                   final joueur = joueursFiltres[index];
 
-                                  return ListTile(
-                                    leading: CircleAvatar(
-                                      child: Text('${joueur.numero}'),
-                                    ),
-
-                                    title: Text(
-                                      '${joueur.prenom} ${joueur.nom}',
-                                    ),
-
-                                    subtitle: Text(
-                                      '${joueur.position} • ${joueur.age} ans',
-                                    ),
-
-                                    onTap: () async {
-                                      await Navigator.push(
-                                        context,
-                                        MaterialPageRoute(
-                                          builder: (context) =>
-                                              PageDetailsJoueur(joueur: joueur),
+                                  return Card(
+                                    margin: const EdgeInsets.only(bottom: 10),
+                                    child: ListTile(
+                                      contentPadding:
+                                          const EdgeInsets.symmetric(
+                                            horizontal: 14,
+                                            vertical: 7,
+                                          ),
+                                      leading: CircleAvatar(
+                                        backgroundColor: StyleHockey.bleuClair,
+                                        child: Text(
+                                          '${joueur.numero}',
+                                          style: const TextStyle(
+                                            color: StyleHockey.bleuMarine,
+                                            fontWeight: FontWeight.bold,
+                                          ),
                                         ),
-                                      );
+                                      ),
+                                      title: Text(
+                                        '${joueur.prenom} ${joueur.nom}',
+                                        style: const TextStyle(
+                                          fontWeight: FontWeight.bold,
+                                          color: StyleHockey.bleuMarine,
+                                        ),
+                                      ),
+                                      subtitle: Text(
+                                        '${joueur.position} • ${joueur.age} ans',
+                                      ),
+                                      trailing: const Icon(
+                                        Icons.chevron_right,
+                                        color: StyleHockey.bleu,
+                                      ),
+                                      onTap: () async {
+                                        await Navigator.push(
+                                          context,
+                                          MaterialPageRoute(
+                                            builder: (context) =>
+                                                PageDetailsJoueur(
+                                                  joueur: joueur,
+                                                ),
+                                          ),
+                                        );
 
-                                      // Vérifie que la page d'accueil existe
-                                      // toujours avant de mettre à jour son état.
-                                      if (!mounted) return;
+                                        // Vérifie que la page d'accueil existe
+                                        // toujours avant de mettre à jour son état.
+                                        if (!mounted) return;
 
-                                      _rafraichirJoueurs();
-                                    },
+                                        _rafraichirJoueurs();
+                                      },
+                                    ),
                                   );
                                 },
                               ),
@@ -611,8 +722,7 @@ class _PageAccueilState extends State<PageAccueil> {
           ],
         ),
       ),
-
-      floatingActionButton: FloatingActionButton(
+      floatingActionButton: FloatingActionButton.extended(
         onPressed: () async {
           await Navigator.push(
             context,
@@ -623,7 +733,8 @@ class _PageAccueilState extends State<PageAccueil> {
 
           _rafraichirJoueurs();
         },
-        child: const Icon(Icons.add),
+        icon: const Icon(Icons.person_add),
+        label: const Text('Ajouter'),
       ),
     );
   }

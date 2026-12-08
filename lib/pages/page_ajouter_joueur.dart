@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../models/joueur.dart';
 import '../database/database_helper.dart';
+import '../theme/style_hockey.dart';
 
 class PageAjouterJoueur extends StatefulWidget {
   const PageAjouterJoueur({super.key});
@@ -118,10 +119,16 @@ class _PageAjouterJoueurState extends State<PageAjouterJoueur> {
   }
 
   Widget champStatistique(String titre, TextEditingController controleur) {
-    return TextField(
-      controller: controleur,
-      keyboardType: TextInputType.number,
-      decoration: InputDecoration(labelText: titre),
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 14),
+      child: TextField(
+        controller: controleur,
+        keyboardType: TextInputType.number,
+        decoration: InputDecoration(
+          labelText: titre,
+          prefixIcon: const Icon(Icons.bar_chart),
+        ),
+      ),
     );
   }
 
@@ -132,67 +139,118 @@ class _PageAjouterJoueurState extends State<PageAjouterJoueur> {
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(16),
         child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            TextField(
-              controller: controleurPrenom,
-              decoration: const InputDecoration(labelText: 'Prénom'),
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'Informations du joueur',
+                      style: TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.bold,
+                        color: StyleHockey.bleuMarine,
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    TextField(
+                      controller: controleurPrenom,
+                      decoration: const InputDecoration(
+                        labelText: 'Prénom',
+                        prefixIcon: Icon(Icons.person_outline),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    TextField(
+                      controller: controleurNom,
+                      decoration: const InputDecoration(
+                        labelText: 'Nom',
+                        prefixIcon: Icon(Icons.person_outline),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    TextField(
+                      controller: controleurNumero,
+                      keyboardType: TextInputType.number,
+                      decoration: const InputDecoration(
+                        labelText: 'Numéro',
+                        prefixIcon: Icon(Icons.numbers),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    TextField(
+                      controller: controleurAge,
+                      keyboardType: TextInputType.number,
+                      decoration: const InputDecoration(
+                        labelText: 'Âge',
+                        prefixIcon: Icon(Icons.cake_outlined),
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    DropdownButtonFormField<String>(
+                      initialValue: position,
+                      decoration: const InputDecoration(
+                        labelText: 'Position',
+                        prefixIcon: Icon(Icons.sports_hockey),
+                      ),
+                      items: ['Attaquant', 'Défenseur', 'Gardien'].map((
+                        valeur,
+                      ) {
+                        return DropdownMenuItem(
+                          value: valeur,
+                          child: Text(valeur),
+                        );
+                      }).toList(),
+                      onChanged: (valeur) {
+                        if (valeur != null) {
+                          setState(() {
+                            position = valeur;
+                          });
+                        }
+                      },
+                    ),
+                  ],
+                ),
+              ),
             ),
-            TextField(
-              controller: controleurNom,
-              decoration: const InputDecoration(labelText: 'Nom'),
+            const SizedBox(height: 16),
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'Statistiques individuelles',
+                      style: TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.bold,
+                        color: StyleHockey.bleuMarine,
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    champStatistique('Matchs joués', controleurMatchs),
+                    if (position == 'Gardien') ...[
+                      champStatistique('Victoires', controleurVictoires),
+                      champStatistique('Défaites', controleurDefaites),
+                      champStatistique('Buts accordés', controleurButsAccordes),
+                      champStatistique('Arrêts', controleurArrets),
+                    ] else ...[
+                      champStatistique('Buts', controleurButs),
+                      champStatistique('Passes', controleurPasses),
+                    ],
+                  ],
+                ),
+              ),
             ),
-            TextField(
-              controller: controleurNumero,
-              keyboardType: TextInputType.number,
-              decoration: const InputDecoration(labelText: 'Numéro'),
-            ),
-            TextField(
-              controller: controleurAge,
-              keyboardType: TextInputType.number,
-              decoration: const InputDecoration(labelText: 'Âge'),
-            ),
-
             const SizedBox(height: 20),
-
-            DropdownButtonFormField<String>(
-              initialValue: position,
-              decoration: const InputDecoration(labelText: 'Position'),
-              items: ['Attaquant', 'Défenseur', 'Gardien'].map((valeur) {
-                return DropdownMenuItem(value: valeur, child: Text(valeur));
-              }).toList(),
-              onChanged: (valeur) {
-                if (valeur != null) {
-                  setState(() {
-                    position = valeur;
-                  });
-                }
-              },
-            ),
-
-            const SizedBox(height: 24),
-
-            const Text(
-              'Statistiques individuelles',
-              style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
-            ),
-
-            champStatistique('Matchs joués', controleurMatchs),
-
-            if (position == 'Gardien') ...[
-              champStatistique('Victoires', controleurVictoires),
-              champStatistique('Défaites', controleurDefaites),
-              champStatistique('Buts accordés', controleurButsAccordes),
-              champStatistique('Arrêts', controleurArrets),
-            ] else ...[
-              champStatistique('Buts', controleurButs),
-              champStatistique('Passes', controleurPasses),
-            ],
-
-            const SizedBox(height: 24),
-
-            ElevatedButton(
+            ElevatedButton.icon(
               onPressed: ajouterJoueur,
-              child: const Text('Enregistrer'),
+              icon: const Icon(Icons.person_add_alt_1),
+              label: const Text('Enregistrer le joueur'),
             ),
           ],
         ),
