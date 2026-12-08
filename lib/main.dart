@@ -1,4 +1,5 @@
-// Certaines parties du code ont été inspiré ou copié de l'ia.
+// Certaines parties du code ont été inspirées ou copiées de l'IA.
+// Style de l'application entièrement généré par ChatGPT.
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -11,6 +12,8 @@ void main() {
   runApp(const HockeyManagerApp());
 }
 
+// Widget principal de l'application.
+// StatefulWidget permet de modifier son contenu lorsque les données changent.
 class HockeyManagerApp extends StatefulWidget {
   const HockeyManagerApp({super.key});
 
@@ -21,21 +24,26 @@ class HockeyManagerApp extends StatefulWidget {
 class _HockeyManagerAppState extends State<HockeyManagerApp> {
   String? nomUtilisateur;
   String? nomEquipe;
+
   bool chargement = true;
 
+  // initState() est exécuté une seule fois lorsque le widget est créé.
   @override
   void initState() {
     super.initState();
+
     chargerProfil();
   }
 
-  // Charger le nom et l'équipe s'ils existent
+  // Charger le nom de l'utilisateur et celui de son équipe.
   Future<void> chargerProfil() async {
     final preferences = SharedPreferencesAsync();
 
     final nom = await preferences.getString('nom_utilisateur');
     final equipe = await preferences.getString('nom_equipe');
 
+    // setState() indique à Flutter que les données ont changé.
+    // Flutter va donc reconstruire l'interface.
     setState(() {
       nomUtilisateur = nom;
       nomEquipe = equipe;
@@ -43,24 +51,27 @@ class _HockeyManagerAppState extends State<HockeyManagerApp> {
     });
   }
 
-  // Sauvegarder le nom et l'équipe ensemble
+  // Sauvegarder le nom de l'utilisateur et celui de son équipe.
   Future<void> sauvegarderProfil(String nom, String equipe) async {
     final preferences = SharedPreferencesAsync();
 
     await preferences.setString('nom_utilisateur', nom);
     await preferences.setString('nom_equipe', equipe);
 
+    // Mise à jour des variables utilisées dans l'application.
     setState(() {
       nomUtilisateur = nom;
       nomEquipe = equipe;
     });
   }
 
+  // Construction de l'interface principale.
   @override
   Widget build(BuildContext context) {
     final profilComplet = nomUtilisateur != null && nomEquipe != null;
 
     return MaterialApp(
+      // Affiche un écran de chargement pendant la récupération du profil.
       home: chargement
           ? const Scaffold(body: Center(child: CircularProgressIndicator()))
           : !profilComplet
@@ -74,7 +85,10 @@ class _HockeyManagerAppState extends State<HockeyManagerApp> {
   }
 }
 
-// Page demandant le nom et l'équipe
+// -----------------------------------------------------------------------------
+// PAGE DE BIENVENUE
+// Cette page demande le nom de l'utilisateur et celui de son équipe.
+// -----------------------------------------------------------------------------
 class PageBienvenue extends StatefulWidget {
   final Future<void> Function(String nom, String equipe) onProfilEnregistre;
 
@@ -95,6 +109,7 @@ class _PageBienvenueState extends State<PageBienvenue> {
     super.dispose();
   }
 
+  // Construction de l'interface de bienvenue.
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -137,7 +152,10 @@ class _PageBienvenueState extends State<PageBienvenue> {
   }
 }
 
-// Dialogue des paramètres
+// -----------------------------------------------------------------------------
+// DIALOGUE DES PARAMÈTRES
+// Cette fenêtre permet de modifier le nom de l'utilisateur et son équipe.
+// -----------------------------------------------------------------------------
 class DialogueParametres extends StatefulWidget {
   final String nomActuel;
   final String equipeActuelle;
@@ -153,6 +171,8 @@ class DialogueParametres extends StatefulWidget {
 }
 
 class _DialogueParametresState extends State<DialogueParametres> {
+  // late signifie que les contrôleurs seront initialisés plus tard,
+  // avant leur utilisation.
   late final TextEditingController controleurNom;
   late final TextEditingController controleurEquipe;
 
@@ -164,6 +184,7 @@ class _DialogueParametresState extends State<DialogueParametres> {
     controleurEquipe = TextEditingController(text: widget.equipeActuelle);
   }
 
+  // Libère les contrôleurs lorsque le dialogue est fermé.
   @override
   void dispose() {
     controleurNom.dispose();
@@ -171,10 +192,12 @@ class _DialogueParametresState extends State<DialogueParametres> {
     super.dispose();
   }
 
+  // Construction de la fenêtre des paramètres.
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
       title: const Text('Paramètres'),
+
       content: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -214,7 +237,10 @@ class _DialogueParametresState extends State<DialogueParametres> {
   }
 }
 
-// Page d'accueil
+// -----------------------------------------------------------------------------
+// PAGE D'ACCUEIL
+// Affiche le profil, les statistiques, la recherche et la liste des joueurs.
+// -----------------------------------------------------------------------------
 class PageAccueil extends StatefulWidget {
   final String nom;
   final String equipe;
@@ -235,10 +261,8 @@ class PageAccueil extends StatefulWidget {
 class _PageAccueilState extends State<PageAccueil> {
   late Future<List<Joueur>> joueursFuture;
 
-  // Contrôleur de la barre de recherche
   final TextEditingController controleurRecherche = TextEditingController();
 
-  // Position sélectionnée dans le filtre
   String positionSelectionnee = 'Toutes';
 
   @override
@@ -253,14 +277,14 @@ class _PageAccueilState extends State<PageAccueil> {
     super.dispose();
   }
 
-  // Actualiser la liste des joueurs
+  // Actualiser la liste des joueurs en récupérant les données de la base.
   void _rafraichirJoueurs() {
     setState(() {
       joueursFuture = DatabaseHelper.instance.obtenirJoueurs();
     });
   }
 
-  // Réinitialiser la recherche et le filtre
+  // Remettre la recherche et le filtre à leur valeur par défaut.
   void _reinitialiserFiltres() {
     setState(() {
       controleurRecherche.clear();
@@ -268,7 +292,7 @@ class _PageAccueilState extends State<PageAccueil> {
     });
   }
 
-  // Filtrer les joueurs selon le nom et la position
+  // Filtrer les joueurs selon le texte recherché et leur position.
   List<Joueur> filtrerJoueurs(List<Joueur> joueurs) {
     final recherche = controleurRecherche.text.toLowerCase().trim();
 
@@ -285,7 +309,7 @@ class _PageAccueilState extends State<PageAccueil> {
     }).toList();
   }
 
-  // Calculer les statistiques générales de l'équipe
+  // Calculer les statistiques générales de l'équipe.
   Map<String, int> calculerStatistiquesEquipe(List<Joueur> joueurs) {
     int totalButs = 0;
     int totalPasses = 0;
@@ -297,6 +321,8 @@ class _PageAccueilState extends State<PageAccueil> {
         totalPasses += joueur.passes;
       }
 
+      // Garde le plus grand nombre de matchs joués par un joueur.
+      // Cela sert ici d'estimation du nombre de matchs de l'équipe.
       if (joueur.matchsJoues > totalMatchs) {
         totalMatchs = joueur.matchsJoues;
       }
@@ -311,7 +337,7 @@ class _PageAccueilState extends State<PageAccueil> {
     };
   }
 
-  // Afficher une statistique individuelle
+  // Créer l'affichage d'une statistique individuelle.
   Widget afficherStatistique(String titre, int valeur) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -328,7 +354,7 @@ class _PageAccueilState extends State<PageAccueil> {
     );
   }
 
-  // Rectangle des statistiques générales
+  // Créer le rectangle qui contient les statistiques générales de l'équipe.
   Widget afficherStatistiquesEquipe(List<Joueur> joueurs) {
     final statistiques = calculerStatistiquesEquipe(joueurs);
 
@@ -388,7 +414,7 @@ class _PageAccueilState extends State<PageAccueil> {
     );
   }
 
-  // Barre de recherche
+  // Construire la barre de recherche des joueurs.
   Widget afficherBarreRecherche() {
     return TextField(
       controller: controleurRecherche,
@@ -399,12 +425,13 @@ class _PageAccueilState extends State<PageAccueil> {
         border: OutlineInputBorder(),
       ),
       onChanged: (valeur) {
+        // Reconstruit l'interface pour appliquer la recherche.
         setState(() {});
       },
     );
   }
 
-  // Filtre par position
+  // Construire le menu déroulant qui permet de filtrer par position.
   Widget afficherFiltrePosition() {
     return DropdownButtonFormField<String>(
       initialValue: positionSelectionnee,
@@ -428,7 +455,7 @@ class _PageAccueilState extends State<PageAccueil> {
     );
   }
 
-  // Ouvrir les paramètres
+  // Ouvrir la fenêtre des paramètres.
   Future<void> _ouvrirParametres() async {
     final resultat = await showDialog<({String nom, String equipe})>(
       context: context,
@@ -444,6 +471,7 @@ class _PageAccueilState extends State<PageAccueil> {
     }
   }
 
+  // Construction de l'interface de la page d'accueil.
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -467,7 +495,10 @@ class _PageAccueilState extends State<PageAccueil> {
 
             const SizedBox(height: 16),
 
+            // Expanded permet au contenu de prendre l'espace disponible.
             Expanded(
+              // FutureBuilder construit l'interface selon le résultat
+              // de la récupération des joueurs dans la base de données.
               child: FutureBuilder<List<Joueur>>(
                 future: joueursFuture,
                 builder: (context, snapshot) {
@@ -483,14 +514,15 @@ class _PageAccueilState extends State<PageAccueil> {
                     );
                   }
 
+                  // Récupère les joueurs.
+                  // Si aucune donnée n'est disponible, utilise une liste vide.
                   final joueurs = snapshot.data ?? [];
 
-                  // Appliquer les filtres
+                  // Applique les filtres à la liste des joueurs.
                   final joueursFiltres = filtrerJoueurs(joueurs);
 
                   return Column(
                     children: [
-                      // Statistiques de toute l'équipe
                       afficherStatistiquesEquipe(joueurs),
 
                       const SizedBox(height: 12),
@@ -505,12 +537,10 @@ class _PageAccueilState extends State<PageAccueil> {
 
                       const SizedBox(height: 12),
 
-                      // Barre de recherche
                       afficherBarreRecherche(),
 
                       const SizedBox(height: 12),
 
-                      // Filtre et bouton de réinitialisation
                       Row(
                         children: [
                           Expanded(child: afficherFiltrePosition()),
@@ -526,7 +556,6 @@ class _PageAccueilState extends State<PageAccueil> {
 
                       const SizedBox(height: 12),
 
-                      // Liste des joueurs filtrés
                       Expanded(
                         child: joueurs.isEmpty
                             ? const Center(
@@ -536,7 +565,10 @@ class _PageAccueilState extends State<PageAccueil> {
                             ? const Center(child: Text('Aucun joueur trouvé.'))
                             : ListView.builder(
                                 itemCount: joueursFiltres.length,
+
+                                // Construit chaque élément de la liste.
                                 itemBuilder: (context, index) {
+                                  // Récupère le joueur correspondant à l'index.
                                   final joueur = joueursFiltres[index];
 
                                   return ListTile(
@@ -561,6 +593,8 @@ class _PageAccueilState extends State<PageAccueil> {
                                         ),
                                       );
 
+                                      // Vérifie que la page d'accueil existe
+                                      // toujours avant de mettre à jour son état.
                                       if (!mounted) return;
 
                                       _rafraichirJoueurs();

@@ -178,7 +178,7 @@ class _PageDetailsJoueurState extends State<PageDetailsJoueur> {
 
               carteStatistique(
                 'Pourcentage d’arrêts',
-                '${joueurActuel.pourcentageArrets.toStringAsFixed(1)} %',
+                (joueurActuel.pourcentageArrets / 100).toStringAsFixed(3),
               ),
             ],
 

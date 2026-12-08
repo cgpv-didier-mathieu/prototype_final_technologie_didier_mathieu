@@ -43,6 +43,7 @@ class Joueur {
     return (arrets / tirsRecus) * 100;
   }
 
+  // Transforme en map pour SQLite
   Map<String, dynamic> toMap() {
     return {
       'id': id,
@@ -62,6 +63,7 @@ class Joueur {
     };
   }
 
+  // Transforme de map en objet joueur pour l'appli
   factory Joueur.fromMap(Map<String, dynamic> map) {
     return Joueur(
       id: map['id'],
